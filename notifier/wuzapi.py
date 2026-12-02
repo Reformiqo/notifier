@@ -145,10 +145,10 @@ def send_audio(token, phone, audio_b64):
     )
 
 
-def send_document(token, phone, document_b64, filename):
+def send_document(token, phone, document_b64, filename, caption=""):
     return _request(
         "POST", "/chat/send/document", token=token,
-        json={"Phone": phone, "Document": document_b64, "FileName": filename},
+        json={"Phone": phone, "Document": document_b64, "FileName": filename, "Caption": caption or ""},
     )
 
 

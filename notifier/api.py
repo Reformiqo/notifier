@@ -154,7 +154,7 @@ def send_media_message(docname):
         resp = wuzapi.send_audio(token, phone, f"data:audio/ogg;base64,{b64}")
     else:
         resp = wuzapi.send_document(
-            token, phone, f"data:application/octet-stream;base64,{b64}", filename
+            token, phone, f"data:application/octet-stream;base64,{b64}", filename, caption
         )
 
     msg_id = (resp.get("data") or {}).get("Id")
