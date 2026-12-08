@@ -80,6 +80,11 @@ jobs:
       - name: Install MariaDB Client
         run: sudo apt-get install mariadb-client
 
+      - name: Disable client TLS
+        # bench shells out to the mariadb binary when it restores the new site's
+        # database, so the flag has to live where every client call picks it up.
+        run: printf '[client]\nskip-ssl\n' > ~/.my.cnf
+
       - name: Setup
         run: |
           pip install frappe-bench
