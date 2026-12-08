@@ -3,17 +3,21 @@
 
 import time
 import uuid
-from datetime import datetime
 
 import frappe
 from frappe.model.document import Document
 
 from notifier import wuzapi
-from notifier.api import (
-    create_instance,
-    reconcile_instance_status,
-    save_base64_image_as_file,
-)
+from notifier.api import create_instance, reconcile_instance_status
+
+# WuzAPI serves each QR code for about 20 seconds (the first one for 60) and
+# drops the whole pairing session after roughly 160. A code written to the
+# document is therefore dead long before the user has their phone out, which
+# looks exactly like "nothing happens and no error is shown". So the QR is
+# never persisted: connect_instance hands the live code straight to the form,
+# and the form polls live_qr() for each next one until the scan lands.
+QR_WAIT_SECONDS = 9
+QR_POLL_INTERVAL = 1.5
 
 
 class WhatsAppInstance(Document):
@@ -26,16 +30,48 @@ class WhatsAppInstance(Document):
         create_instance(self.name, phone_number, self.token)
 
 
-@frappe.whitelist()
-def connect_instance(instance):
-    """Open the WuzAPI session for ``instance`` and store its QR code.
-
-    Invoked by the "Refresh QR Code" button in whatsapp_instance.js.
-    Returns ``{"success", "file_url", "message"}`` for back-compat with the JS.
-    """
+def _require_token(instance):
     token = wuzapi.instance_token(instance)
     if not token:
         frappe.throw(f"No WuzAPI token stored for instance {instance}")
+    return token
+
+
+def _current_qr(token):
+    """The QR WuzAPI is serving right now, or None if it has none to give."""
+    try:
+        data = (wuzapi.session_qr(token) or {}).get("data") or {}
+    except Exception:
+        # /session/qr 500s in the window between connect and the first code.
+        return None
+    return data.get("QRCode") or data.get("qrcode") or None
+
+
+def _session_state(token):
+    """``(frappe_status, connected)`` for ``token``, tolerant of a dead gateway."""
+    try:
+        session = wuzapi.session_status(token)
+    except Exception:
+        return "Closed", False
+    data = (session or {}).get("data", session) or {}
+    connected = bool(data.get("connected", data.get("Connected")))
+    return wuzapi.frappe_status_from_session(session), connected
+
+
+def _mark_open(instance):
+    frappe.db.set_value("WhatsApp Instance", instance, {"status": "Open", "qr_code": None})
+    frappe.db.commit()
+
+
+@frappe.whitelist()
+def connect_instance(instance):
+    """Open the WuzAPI session for ``instance`` and return its first QR code.
+
+    Invoked by the "Connect WhatsApp" button in whatsapp_instance.js. The code
+    comes back in the response rather than as an attachment, because it is only
+    valid for a few seconds.
+    """
+    token = _require_token(instance)
 
     # Ensure the session is up. Re-connecting an active session may error; ignore.
     try:
@@ -43,53 +79,69 @@ def connect_instance(instance):
     except Exception:
         frappe.logger().info("session/connect no-op for %s", instance)
 
-    # whatsmeow needs a moment after connecting before it emits the QR, and
-    # /session/qr briefly 500s during that window. Poll for a few seconds
-    # rather than failing on the first (empty) response.
-    qr = {}
-    qr_code = None
-    for _ in range(6):
-        try:
-            qr = wuzapi.session_qr(token)
-            qr_data = qr.get("data") or {}
-            qr_code = qr_data.get("QRCode") or qr_data.get("qrcode")
-        except Exception:
-            qr_code = None  # not connected yet; retry
+    # whatsmeow needs a moment after connecting before it emits the first code.
+    deadline = time.monotonic() + QR_WAIT_SECONDS
+    while True:
+        qr_code = _current_qr(token)
         if qr_code:
-            break
-        # No QR may mean the instance is already logged in.
-        if wuzapi.frappe_status_from_session(wuzapi.session_status(token)) == "Open":
+            # Drop any stale attachment so the form cannot show an old code.
             frappe.db.set_value(
-                "WhatsApp Instance", instance, {"status": "Open", "qr_code": None}
+                "WhatsApp Instance", instance, {"status": "Connecting", "qr_code": None}
             )
             frappe.db.commit()
             return {
                 "success": True,
-                "file_url": None,
+                "qr": qr_code,
+                "status": "Connecting",
+                "message": "Scan this code now, it expires in seconds",
+            }
+
+        # No QR may mean the instance is already logged in.
+        if _session_state(token)[0] == "Open":
+            _mark_open(instance)
+            return {
+                "success": True,
+                "qr": None,
+                "status": "Open",
                 "message": "Instance already connected",
             }
-        time.sleep(1.5)
 
-    if not qr_code:
-        frappe.throw(
-            f"No QR code returned by WuzAPI for {instance}. "
-            "The session connected but no QR was produced in time — try again. "
-            f"Last response: {qr}"
-        )
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(QR_POLL_INTERVAL)
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"qrcode_{instance}_{timestamp}.png"
-    file_doc = save_base64_image_as_file(
-        qr_code, filename, doctype="WhatsApp Instance", docname=instance
+    frappe.throw(
+        f"No QR code returned by WuzAPI for {instance}. "
+        "The session connected but no code was produced in time, so try again."
     )
-    frappe.db.set_value("WhatsApp Instance", instance, "qr_code", file_doc.file_url)
-    frappe.db.commit()
 
-    return {
-        "success": True,
-        "file_url": file_doc.file_url,
-        "message": "QR code generated successfully",
-    }
+
+@frappe.whitelist()
+def live_qr(instance):
+    """Current QR code and session state, for the form's pairing dialog.
+
+    Cheap enough to call every few seconds. Never re-opens the session: when
+    the pairing window has closed this reports it so the form can offer a
+    fresh start rather than silently showing a dead code.
+    """
+    token = wuzapi.instance_token(instance)
+    if not token:
+        return {"status": "Closed", "connected": False, "qr": None}
+
+    status, connected = _session_state(token)
+    if status == "Open":
+        _mark_open(instance)
+        return {"status": "Open", "connected": True, "qr": None}
+
+    if not connected:
+        # The pairing window has closed. Record it here rather than leaving the
+        # badge on "Connecting" until the two-minute reconcile cron catches up.
+        if frappe.db.get_value("WhatsApp Instance", instance, "status") != status:
+            frappe.db.set_value("WhatsApp Instance", instance, "status", status)
+            frappe.db.commit()
+        return {"status": status, "connected": False, "qr": None}
+
+    return {"status": status, "connected": True, "qr": _current_qr(token)}
 
 
 @frappe.whitelist()
