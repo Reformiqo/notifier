@@ -47,7 +47,8 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
-          python-version: '3.10'
+          # frappe version-15 requires Python >=3.11; 3.10 fails at bench init.
+          python-version: '3.11'
 
       - name: Setup Node
         uses: actions/setup-node@v3
@@ -79,12 +80,18 @@ jobs:
       - name: Install MariaDB Client
         run: sudo apt-get install mariadb-client
 
+      - name: Disable client TLS
+        # bench shells out to the mariadb binary when it restores the new site's
+        # database, so the flag has to live where every client call picks it up.
+        run: printf '[client]\nskip-ssl\n' > ~/.my.cnf
+
       - name: Setup
         run: |
           pip install frappe-bench
           bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          # The runner's mariadb client now demands TLS; the 10.6 service has none.
+          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --skip-ssl --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install
         working-directory: /home/runner/frappe-bench
