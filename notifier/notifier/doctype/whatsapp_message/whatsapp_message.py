@@ -9,6 +9,14 @@ from frappe.model.document import Document
 from notifier import wuzapi
 from notifier.api import send_media_message
 
+STATUS_SENT = "Sent"
+STATUS_FAILED = "Failed"
+
+NOT_CONNECTED = (
+    "WhatsApp instance {instance} is not connected. Open it in Notifier, "
+    "click Connect WhatsApp and scan the pairing code with the handset."
+)
+
 
 def normalize_phone(phone):
     """Digits only, no trunk zero, and the default country code on bare
@@ -33,24 +41,76 @@ class WhatsAppMessage(Document):
             self.to = normalize_phone(self.to)
 
     def after_insert(self):
+        self.send()
+
+    def send(self):
         if self.content_type == "text":
-            self.send_text_message()
-        else:
-            send_media_message(self.name)
+            return self.send_text_message()
+        return send_media_message(self.name)
 
     def send_text_message(self):
+        return self.dispatch(lambda token: wuzapi.send_text(token, self.to, self.message))
+
+    def dispatch(self, send):
+        """Send through WuzAPI and record the outcome on this message.
+
+        A failure is recorded, never raised. after_insert runs inside the
+        caller's transaction, so throwing here would roll this very row back and
+        destroy the only evidence the attempt happened, which is how a dead
+        instance came to look like silence rather than an error.
+        """
+        token = wuzapi.instance_token(self.instance)
+        if not token:
+            return self.mark_failed(f"No WuzAPI token is stored for instance {self.instance}.")
+
         try:
-            token = wuzapi.instance_token(self.instance)
-            if not token:
-                frappe.throw(f"No WuzAPI token stored for instance {self.instance}")
+            response = send(token)
+        except Exception as first:
+            if not (wuzapi.is_no_session(first) and wuzapi.revive_session(token)):
+                return self.mark_failed(self.explain(first))
+            # The socket was down but the handset is still linked, so the
+            # reconnect above should have restored it. One retry, then stop.
+            try:
+                response = send(token)
+            except Exception as second:
+                return self.mark_failed(self.explain(second))
 
-            response = wuzapi.send_text(token, self.to, self.message)
+        return self.mark_sent(response)
 
-            message_id = (response.get("data") or {}).get("Id")
-            if message_id:
-                self.db_set("message_id", message_id)
+    def mark_sent(self, response):
+        values = {"status": STATUS_SENT, "failure_reason": None}
+        data = response.get("data") if isinstance(response, dict) else None
+        message_id = (data or {}).get("Id")
+        if message_id:
+            values["message_id"] = message_id
+        self.db_set(values)
+        return response
 
-            return response
-        except Exception as e:
-            frappe.log_error(frappe.get_traceback(), "WhatsApp Message Error")
-            frappe.throw(f"WhatsApp send to {self.to} via {self.instance} failed: {e}")
+    def mark_failed(self, reason):
+        frappe.log_error(
+            title="WhatsApp Message Error",
+            message=f"{reason}\n\n{frappe.get_traceback(with_context=True)}",
+            reference_doctype=self.doctype,
+            reference_name=self.name,
+        )
+        self.db_set({"status": STATUS_FAILED, "failure_reason": reason})
+        # alert=True is a toast, not a dialog, so a bulk alert run is not
+        # interrupted and msgprint cannot roll the transaction back.
+        frappe.msgprint(f"WhatsApp not sent: {reason}", indicator="orange", alert=True)
+        return None
+
+    def explain(self, exc):
+        """The failure in words the person reading the list view can act on."""
+        if wuzapi.is_no_session(exc):
+            return NOT_CONNECTED.format(instance=self.instance)
+        return str(exc)
+
+
+@frappe.whitelist()
+def resend(name):
+    """Try a failed message again, once the instance has been reconnected."""
+    doc = frappe.get_doc("WhatsApp Message", name)
+    doc.check_permission("write")
+    doc.send()
+    doc.reload()
+    return {"status": doc.status, "failure_reason": doc.failure_reason}

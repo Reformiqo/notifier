@@ -113,6 +113,48 @@ def session_logout(token):
     return _request("POST", "/session/logout", token=token)
 
 
+def is_no_session(exc):
+    """Whether a call failed because the gateway holds no socket for this token."""
+    return "no session" in str(exc).lower()
+
+
+def session_is_linked(token):
+    """``(linked, connected)`` for ``token``, tolerant of an unreachable gateway.
+
+    ``linked`` means the handset is still paired with this session. ``connected``
+    means WuzAPI currently holds an open socket for it. The two come apart: a
+    phone stays linked across a gateway restart, but the socket does not.
+    """
+    try:
+        data = (session_status(token) or {}).get("data") or {}
+    except Exception:
+        return False, False
+    return (
+        bool(data.get("loggedIn", data.get("LoggedIn"))),
+        bool(data.get("connected", data.get("Connected"))),
+    )
+
+
+def revive_session(token):
+    """Reopen a dropped socket for a handset that is still linked.
+
+    Once its websocket closes, WuzAPI answers every send with ``no session``
+    even though the phone is still paired, which is what a gateway restart or a
+    network blip leaves behind. Reconnecting restores sending with no new
+    pairing code. A session the handset has unlinked, or one that never paired,
+    cannot be revived here: somebody has to scan a fresh code. Returns whether
+    a reconnect was attempted, so the caller knows a retry is worth making.
+    """
+    linked, connected = session_is_linked(token)
+    if not linked or connected:
+        return False
+    try:
+        session_connect(token, immediate=True)
+    except Exception:
+        return False
+    return True
+
+
 def set_webhook(token, webhook_url, events=DEFAULT_EVENTS):
     return _request(
         "POST", "/webhook", token=token,
