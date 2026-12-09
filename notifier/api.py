@@ -134,34 +134,35 @@ def send_text_message(instance, phone, message):
 def send_media_message(docname):
     """Send the attachment on a WhatsApp Message via WuzAPI.
 
-    WuzAPI does not fetch remote URLs, so the file is read and base64-encoded.
+    Goes through the document so that a dropped session is retried and the
+    outcome is recorded on the message, the same as a text send.
     """
     doc = frappe.get_doc("WhatsApp Message", docname)
-    token = _instance_token_or_throw(doc.instance)
+    return doc.dispatch(lambda token: _send_attachment(doc, token))
+
+
+def _send_attachment(doc, token):
+    """Upload the message's attachment, picked by content type then extension.
+
+    WuzAPI does not fetch remote URLs, so the file is read and base64-encoded.
+    """
     phone = doc.to
     caption = doc.message or ""
 
-    b64 = get_attachment_as_base64(docname)
+    b64 = get_attachment_as_base64(doc.name)
     filename = (doc.attach or "file").split("/")[-1]
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     ctype = (doc.content_type or "").lower()
 
     if ctype in ("image", "photo") or ext in ("jpg", "jpeg", "png", "gif", "webp"):
         mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext or 'png'}"
-        resp = wuzapi.send_image(token, phone, f"data:{mime};base64,{b64}", caption)
-    elif ctype == "audio" or ext in ("ogg", "opus", "mp3", "m4a"):
+        return wuzapi.send_image(token, phone, f"data:{mime};base64,{b64}", caption)
+    if ctype == "audio" or ext in ("ogg", "opus", "mp3", "m4a"):
         # WuzAPI expects Opus/OGG audio; other formats may be rejected by WhatsApp.
-        resp = wuzapi.send_audio(token, phone, f"data:audio/ogg;base64,{b64}")
-    else:
-        resp = wuzapi.send_document(
-            token, phone, f"data:application/octet-stream;base64,{b64}", filename, caption
-        )
-
-    msg_id = (resp.get("data") or {}).get("Id")
-    if msg_id:
-        frappe.db.set_value("WhatsApp Message", docname, "message_id", msg_id)
-        frappe.db.commit()
-    return resp
+        return wuzapi.send_audio(token, phone, f"data:audio/ogg;base64,{b64}")
+    return wuzapi.send_document(
+        token, phone, f"data:application/octet-stream;base64,{b64}", filename, caption
+    )
 
 
 @frappe.whitelist()
