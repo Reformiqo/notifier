@@ -9,6 +9,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from notifier import wuzapi
 from notifier.notifier.doctype.whatsapp_message import whatsapp_message as wm
+from notifier.notifier.doctype.whatsapp_message.whatsapp_message import normalize_phone as wi_normalize
 
 MODULE = "notifier.notifier.doctype.whatsapp_message.whatsapp_message"
 
@@ -190,3 +191,42 @@ class TestSessionRecovery(FrappeTestCase):
         self.assertTrue(wuzapi.is_no_session(NO_SESSION))
         self.assertTrue(wuzapi.is_no_session(Exception('{"error":"No Session"}')))
         self.assertFalse(wuzapi.is_no_session(Exception("WuzAPI 400: bad phone")))
+
+
+class TestNationalNumbers(FrappeTestCase):
+    """A number typed the way people type it locally has no country code."""
+
+    def _as(self, code, number):
+        with patch.object(frappe.db, "get_single_value", return_value=code):
+            return wi_normalize(number)
+
+    def test_an_indian_ten_digit_number_gets_its_code(self):
+        self.assertEqual(self._as("91", "9876543210"), "919876543210")
+
+    def test_a_mozambican_nine_digit_number_gets_its_code(self):
+        """Nine digits used to pass through bare, which WhatsApp cannot route."""
+        self.assertEqual(self._as("258", "879200123"), "258879200123")
+
+    def test_a_number_that_already_carries_its_code_is_left_alone(self):
+        self.assertEqual(self._as("258", "258879200123"), "258879200123")
+
+    def test_a_trunk_zero_is_dropped_before_the_code_goes_on(self):
+        self.assertEqual(self._as("258", "0879200123"), "258879200123")
+
+    def test_punctuation_is_not_a_digit(self):
+        self.assertEqual(self._as("258", "+258 87 920 0123"), "258879200123")
+
+    def test_something_too_short_to_be_a_phone_number_is_left_alone(self):
+        self.assertEqual(self._as("258", "12345"), "12345")
+
+    def test_no_country_code_configured_falls_back_rather_than_crashing(self):
+        self.assertEqual(self._as("", "9876543210"), "919876543210")
+
+
+class TestEventSubscription(FrappeTestCase):
+    def test_connect_subscribes_to_everything(self):
+        """["Message"] silences Connected and QR, so a scan is never reported."""
+        with patch.object(wuzapi, "_request") as request:
+            wuzapi.session_connect("tok")
+        _method, _path = request.call_args[0][:2]
+        self.assertEqual(request.call_args[1]["json"]["Subscribe"], ["All"])
