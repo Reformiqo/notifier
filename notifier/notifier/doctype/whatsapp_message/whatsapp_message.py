@@ -18,11 +18,21 @@ NOT_CONNECTED = (
 )
 
 
+# A national number is shorter than any international one, and how much
+# shorter depends on the country: India writes ten digits, Mozambique nine,
+# Kenya nine. Both become twelve once the country code is on the front. Taking
+# only ten-digit numbers as national silently left every nine-digit one without
+# a country code, which WhatsApp cannot route, so a whole country's worth of
+# recipients failed while Indian ones worked.
+NATIONAL_MIN = 7
+NATIONAL_MAX = 10
+
+
 def normalize_phone(phone):
-    """Digits only, no trunk zero, and the default country code on bare
-    10-digit local numbers (WhatsApp needs the full international number)."""
+    """Digits only, no trunk zero, and the default country code on a bare
+    national number (WhatsApp needs the full international number)."""
     phone = re.sub(r"^0+", "", re.sub(r"\D", "", phone or ""))
-    if len(phone) == 10:
+    if NATIONAL_MIN <= len(phone) <= NATIONAL_MAX:
         # get_single_value returns "" (not None) for a never-saved field, so
         # fall back to the field default on any empty value.
         code = frappe.db.get_single_value("WhatsApp Settings", "default_country_code")

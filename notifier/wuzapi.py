@@ -97,7 +97,16 @@ def create_user(name, token, webhook=None, events=DEFAULT_EVENTS):
 
 
 def session_connect(token, subscribe=None, immediate=True):
-    payload = {"Subscribe": subscribe or ["Message"], "Immediate": immediate}
+    """Open the socket, subscribed to everything by default.
+
+    WuzAPI *replaces* a session's subscription with whatever Subscribe names,
+    rather than adding to it. Asking for ["Message"] therefore switches off
+    Connected, QR and LoggedOut, so the webhook never reports that a scan
+    worked or that a phone was unlinked, and the instance's status can only be
+    corrected by the two-minute poll. "All" is both the right subscription and
+    a repair for a session narrowed by an earlier version of this.
+    """
+    payload = {"Subscribe": subscribe or ["All"], "Immediate": immediate}
     return _request("POST", "/session/connect", token=token, json=payload)
 
 
