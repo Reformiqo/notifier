@@ -35,7 +35,7 @@ Run it under systemd or Docker so it stays up next to your bench.
 
 ## 2. Configure the app
 
-Open **Notifier WhatsApp Settings** (single doctype) and set:
+Open **WhatsApp Settings** (single doctype) and set:
 
 | Field | Value |
 |-------|-------|
@@ -44,7 +44,7 @@ Open **Notifier WhatsApp Settings** (single doctype) and set:
 
 ## 3. Connect a WhatsApp number
 
-1. Create a **Notifier WhatsApp Instance** (a random per-session token is generated and
+1. Create a **WhatsApp Instance** (a random per-session token is generated and
    registered with WuzAPI automatically via `after_insert`).
 2. Open it and click **Refresh QR Code**, then scan the QR with WhatsApp on your
    phone (Linked Devices).
@@ -53,21 +53,21 @@ Open **Notifier WhatsApp Settings** (single doctype) and set:
 
 ## 4. Send a message
 
-Create a **Notifier WhatsApp Message** (choose the instance, recipient `to`, and either
+Create a **WhatsApp Message** (choose the instance, recipient `to`, and either
 text or an attachment). It is sent on insert.
 
 ## 5. Send a bill's PDF from the list or form ("Actions > Send WhatsApp")
 
 1. In a list (e.g. Sales Invoice), tick one or more documents, or open one.
 2. Click **Actions > Send WhatsApp**.
-3. Choose the **Notifier WhatsApp Instance** and **Print Format** (both are remembered
+3. Choose the **WhatsApp Instance** and **Print Format** (both are remembered
    for next time), optionally edit the message, and click **Send**.
 
 Each document's PDF is sent to its own customer / supplier number through that
 instance - nothing opens in the browser. The number is taken from the document
 (`contact_mobile`, `mobile_no`, any custom `*phone*`/`*mobile*` field), then the
 contact person, then the customer / supplier and its contacts. 10-digit numbers
-get the **Default Country Code** from Notifier WhatsApp Settings (91 by default). More
+get the **Default Country Code** from WhatsApp Settings (91 by default). More
 than 5 documents are sent in the background and the result pops up when done.
 A comment is added on each document that was sent.
 

@@ -151,7 +151,7 @@ def send_documents(doctype, names, instance, print_format=None, message=None, ph
 	if not names:
 		frappe.throw(_("Select at least one document."))
 	if not frappe.db.exists("Notifier WhatsApp Instance", instance):
-		frappe.throw(_("Notifier WhatsApp Instance {0} not found").format(instance))
+		frappe.throw(_("WhatsApp Instance {0} not found").format(instance))
 	for name in names:
 		frappe.has_permission(doctype, "print", name, throw=True)
 
