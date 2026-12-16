@@ -28,8 +28,8 @@ def _instance_token_or_throw(instance):
 def create_instance(instance, phone_number=None, token=None):
     """Register ``instance`` as a WuzAPI user and open its session.
 
-    Called from ``WhatsAppInstance.after_insert``. ``token`` is the per-session
-    WuzAPI token stored on the WhatsApp Instance.
+    Called from ``NotifierWhatsAppInstance.after_insert``. ``token`` is the per-session
+    WuzAPI token stored on the Notifier WhatsApp Instance.
     """
     token = token or wuzapi.instance_token(instance)
     if not token:
@@ -68,7 +68,7 @@ def reconcile_instance_status(instance):
     updates = {"status": fstatus}
     if fstatus == "Open":
         updates["qr_code"] = None
-    frappe.db.set_value("WhatsApp Instance", instance, updates)
+    frappe.db.set_value("Notifier WhatsApp Instance", instance, updates)
     frappe.db.commit()
     return fstatus
 
@@ -92,9 +92,9 @@ def connection_status(instance_name):
 
 @frappe.whitelist()
 def check_instance_status():
-    """Reconcile status for every WhatsApp Instance."""
+    """Reconcile status for every Notifier WhatsApp Instance."""
     out = {}
-    for name in frappe.get_all("WhatsApp Instance", pluck="name"):
+    for name in frappe.get_all("Notifier WhatsApp Instance", pluck="name"):
         try:
             out[name] = reconcile_instance_status(name)
         except Exception:
@@ -118,7 +118,7 @@ def get_instance(instance_name, phone_number=None):
 
 @frappe.whitelist()
 def get_instance_token(instance):
-    return frappe.db.get_value("WhatsApp Instance", instance, "token")
+    return frappe.db.get_value("Notifier WhatsApp Instance", instance, "token")
 
 
 # ---------------------------------------------------------------------------
@@ -132,12 +132,12 @@ def send_text_message(instance, phone, message):
 
 @frappe.whitelist()
 def send_media_message(docname):
-    """Send the attachment on a WhatsApp Message via WuzAPI.
+    """Send the attachment on a Notifier WhatsApp Message via WuzAPI.
 
     Goes through the document so that a dropped session is retried and the
     outcome is recorded on the message, the same as a text send.
     """
-    doc = frappe.get_doc("WhatsApp Message", docname)
+    doc = frappe.get_doc("Notifier WhatsApp Message", docname)
     return doc.dispatch(lambda token: _send_attachment(doc, token))
 
 
@@ -189,7 +189,7 @@ def get_groups(instance):
 
 @frappe.whitelist()
 def get_contact_list(instance):
-    """Pull the WhatsApp contact list and mirror new ones into WhatsApp Contact."""
+    """Pull the WhatsApp contact list and mirror new ones into Notifier WhatsApp Contact."""
     token = _instance_token_or_throw(instance)
     data = wuzapi.get_contacts(token)
     contacts = data.get("data") or {} if isinstance(data, dict) else {}
@@ -197,9 +197,9 @@ def get_contact_list(instance):
     for jid, info in contacts.items():
         if not isinstance(info, dict) or not info.get("Found"):
             continue
-        if frappe.db.exists("WhatsApp Contact", {"phone_number": jid}):
+        if frappe.db.exists("Notifier WhatsApp Contact", {"phone_number": jid}):
             continue
-        doc = frappe.new_doc("WhatsApp Contact")
+        doc = frappe.new_doc("Notifier WhatsApp Contact")
         doc.full_name = (
             info.get("FullName") or info.get("PushName") or info.get("FirstName")
         )
@@ -215,7 +215,7 @@ def get_contact_list(instance):
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist()
-def get_attachment_as_base64(docname, doctype="WhatsApp Message"):
+def get_attachment_as_base64(docname, doctype="Notifier WhatsApp Message"):
     """Return the document's attachment as a raw base64 string."""
     try:
         doc = frappe.get_doc(doctype, docname)

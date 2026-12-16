@@ -6,15 +6,15 @@ WuzAPI (https://github.com/asternic/wuzapi) is a REST server built on top of the
 Auth model (this differs fundamentally from Evolution API):
 
 * Normal endpoints authenticate with a per-session ``Token`` header. Each
-  WhatsApp Instance stores its own token in ``WhatsApp Instance.token``.
+  Notifier WhatsApp Instance stores its own token in ``Notifier WhatsApp Instance.token``.
 * Admin endpoints (``/admin/**``) authenticate with the ``Authorization`` header
   carrying the WuzAPI admin token (``WUZAPI_ADMIN_TOKEN`` on the server), which we
-  store in ``WhatsApp Settings.api_token``.
+  store in ``Notifier WhatsApp Settings.api_token``.
 
 Settings mapping:
-    WhatsApp Settings.base_url   -> WuzAPI base URL (e.g. http://127.0.0.1:8080)
-    WhatsApp Settings.api_token  -> WuzAPI admin token
-    WhatsApp Instance.token      -> per-session WuzAPI user token
+    Notifier WhatsApp Settings.base_url   -> WuzAPI base URL (e.g. http://127.0.0.1:8080)
+    Notifier WhatsApp Settings.api_token  -> WuzAPI admin token
+    Notifier WhatsApp Instance.token      -> per-session WuzAPI user token
 """
 
 from urllib.parse import quote
@@ -24,7 +24,7 @@ import requests
 
 REQUEST_TIMEOUT = 30
 DEFAULT_EVENTS = "All"
-SETTINGS = "WhatsApp Settings"
+SETTINGS = "Notifier WhatsApp Settings"
 
 
 # ---------------------------------------------------------------------------
@@ -41,15 +41,15 @@ def get_admin_token():
 
 
 def instance_token(instance_name):
-    """Per-session WuzAPI token stored on a WhatsApp Instance."""
-    return frappe.db.get_value("WhatsApp Instance", instance_name, "token")
+    """Per-session WuzAPI token stored on a Notifier WhatsApp Instance."""
+    return frappe.db.get_value("Notifier WhatsApp Instance", instance_name, "token")
 
 
 def webhook_url_for(instance_name):
     """Public URL WuzAPI should POST events to for a given instance.
 
     The instance name is passed as a query param so the webhook handler knows
-    which WhatsApp Instance an event belongs to.
+    which Notifier WhatsApp Instance an event belongs to.
     """
     return (
         f"{frappe.utils.get_url()}/api/method/notifier.webhook.update_instance"
@@ -231,7 +231,7 @@ def get_groups(token):
 # ---------------------------------------------------------------------------
 
 def frappe_status_from_session(status_data):
-    """Map a /session/status response to the WhatsApp Instance ``status`` select.
+    """Map a /session/status response to the Notifier WhatsApp Instance ``status`` select.
 
     WuzAPI's ``/session/status`` returns lowercase keys:
     ``{"data": {"connected": bool, "loggedIn": bool}}``. We also accept the

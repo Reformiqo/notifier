@@ -35,17 +35,17 @@ def normalize_phone(phone):
     if NATIONAL_MIN <= len(phone) <= NATIONAL_MAX:
         # get_single_value returns "" (not None) for a never-saved field, so
         # fall back to the field default on any empty value.
-        code = frappe.db.get_single_value("WhatsApp Settings", "default_country_code")
+        code = frappe.db.get_single_value("Notifier WhatsApp Settings", "default_country_code")
         code = re.sub(r"\D", "", code or "") or "91"
         phone = f"{code}{phone}"
     return phone
 
 
-class WhatsAppMessage(Document):
+class NotifierWhatsAppMessage(Document):
     def validate(self):
         # When sending to a group, the target is the group's JID.
         if self.get("send_to") == "Group" and self.get("group"):
-            self.to = frappe.db.get_value("WhatsApp Group", self.group, "group_id")
+            self.to = frappe.db.get_value("Notifier WhatsApp Group", self.group, "group_id")
         # WuzAPI wants digits only: drop +, spaces, dashes and any trunk zero.
         if self.to and "@" not in self.to:
             self.to = normalize_phone(self.to)
@@ -119,7 +119,7 @@ class WhatsAppMessage(Document):
 @frappe.whitelist()
 def resend(name):
     """Try a failed message again, once the instance has been reconnected."""
-    doc = frappe.get_doc("WhatsApp Message", name)
+    doc = frappe.get_doc("Notifier WhatsApp Message", name)
     doc.check_permission("write")
     doc.send()
     doc.reload()

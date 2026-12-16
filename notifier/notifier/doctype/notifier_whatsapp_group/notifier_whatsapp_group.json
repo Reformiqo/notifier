@@ -32,7 +32,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Instance",
-   "options": "WhatsApp Instance"
+   "options": "Notifier WhatsApp Instance"
   },
   {
    "fieldname": "participant_count",
@@ -46,7 +46,7 @@
  "modified": "2026-07-07 15:05:57.629796",
  "modified_by": "Administrator",
  "module": "Notifier",
- "name": "WhatsApp Group",
+ "name": "Notifier WhatsApp Group",
  "naming_rule": "Random",
  "owner": "Administrator",
  "permissions": [

@@ -1,7 +1,7 @@
 // "Actions > Send WhatsApp" in list and form views.
 //
 // Select one or more documents (e.g. Sales Invoices) -> Actions -> Send WhatsApp
-// -> choose the WhatsApp Instance and Print Format -> Send. Each document's PDF
+// -> choose the Notifier WhatsApp Instance and Print Format -> Send. Each document's PDF
 // is sent to its customer's / supplier's number through that instance (WuzAPI).
 // Nothing opens in the browser and no WhatsApp Web login is needed.
 (() => {
@@ -97,7 +97,7 @@
 							fieldname: "instance",
 							fieldtype: "Link",
 							label: __("WhatsApp Instance"),
-							options: "WhatsApp Instance",
+							options: "Notifier WhatsApp Instance",
 							reqd: 1,
 							default: last.instance || defaults.instance,
 							get_query: () => ({ filters: { status: "Open" } }),

@@ -9,7 +9,7 @@ const QR_POLL_MS = 3000;
 // Called through frappe.call with the full path rather than frm.call: frm.call
 // feeds a plain-object response into frm.set_value, which would push these
 // transport fields onto the form and leave it dirty.
-const WA_METHOD = "notifier.notifier.doctype.whatsapp_instance.whatsapp_instance.";
+const WA_METHOD = "notifier.notifier.doctype.notifier_whatsapp_instance.notifier_whatsapp_instance.";
 
 function qr_src(qr) {
 	return qr.indexOf("data:") === 0 ? qr : "data:image/png;base64," + qr;
@@ -119,7 +119,7 @@ function start_pairing(frm) {
 	});
 }
 
-frappe.ui.form.on("WhatsApp Instance", {
+frappe.ui.form.on("Notifier WhatsApp Instance", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 

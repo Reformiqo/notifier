@@ -5,5 +5,5 @@
 from frappe.model.document import Document
 
 
-class WhatsAppTemplate(Document):
+class NotifierWhatsAppTemplate(Document):
 	pass

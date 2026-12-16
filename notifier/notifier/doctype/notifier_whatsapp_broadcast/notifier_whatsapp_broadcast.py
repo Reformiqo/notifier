@@ -6,12 +6,12 @@ import re
 from frappe.model.document import Document
 
 
-class WhatsAppBroadcast(Document):
+class NotifierWhatsAppBroadcast(Document):
 
     def on_submit(self):
         try:
             frappe.enqueue(
-                "notifier.notifier.doctype.whatsapp_broadcast.whatsapp_broadcast.send_broadcast",
+                "notifier.notifier.doctype.notifier_whatsapp_broadcast.notifier_whatsapp_broadcast.send_broadcast",
                 broadcast_id=self.name,
             )
         except Exception as e:
@@ -57,7 +57,7 @@ def replace_template_variables(message, contact_doc):
 @frappe.whitelist()
 def send_broadcast(broadcast_id):
     try:
-        broadcast = frappe.get_doc("WhatsApp Broadcast", broadcast_id)
+        broadcast = frappe.get_doc("Notifier WhatsApp Broadcast", broadcast_id)
         if not broadcast.group:
             frappe.throw("Please select a group for the broadcast")
 
@@ -70,14 +70,14 @@ def send_broadcast(broadcast_id):
             if hasattr(contact_doc, "groups") and contact_doc.groups:
                 for group in contact_doc.groups:
                     if group.group == broadcast.group:
-                        message = frappe.new_doc("WhatsApp Message")
+                        message = frappe.new_doc("Notifier WhatsApp Message")
                         message.label = broadcast.broadcast_name
                         message.instance = broadcast.instance
                         message.to = contact_doc.custom_primary_contact
                         message.type = "Broadcast"
                         message.broadcast_id = broadcast.name
                         template = frappe.get_doc(
-                            "WhatsApp Template", broadcast.template
+                            "Notifier WhatsApp Template", broadcast.template
                         )
                         # Replace template variables with contact field values
                         message.message = replace_template_variables(
