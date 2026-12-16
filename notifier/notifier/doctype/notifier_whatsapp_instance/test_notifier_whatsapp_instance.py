@@ -19,9 +19,9 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from notifier.notifier.doctype.whatsapp_instance import whatsapp_instance as wi
+from notifier.notifier.doctype.notifier_whatsapp_instance import notifier_whatsapp_instance as wi
 
-MODULE = "notifier.notifier.doctype.whatsapp_instance.whatsapp_instance"
+MODULE = "notifier.notifier.doctype.notifier_whatsapp_instance.notifier_whatsapp_instance"
 QR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
 
 
@@ -35,7 +35,7 @@ class TestWhatsAppInstance(FrappeTestCase):
         with patch(f"{MODULE}.create_instance"):
             self.instance = frappe.get_doc(
                 {
-                    "doctype": "WhatsApp Instance",
+                    "doctype": "Notifier WhatsApp Instance",
                     "label": "_Test Pairing",
                     "phone_number": "919000000000",
                 }
@@ -43,16 +43,16 @@ class TestWhatsAppInstance(FrappeTestCase):
         self.name = self.instance.name
 
     def _status(self):
-        return frappe.db.get_value("WhatsApp Instance", self.name, "status")
+        return frappe.db.get_value("Notifier WhatsApp Instance", self.name, "status")
 
     def _qr_code(self):
-        return frappe.db.get_value("WhatsApp Instance", self.name, "qr_code")
+        return frappe.db.get_value("Notifier WhatsApp Instance", self.name, "qr_code")
 
     # -- connect_instance ---------------------------------------------------
 
     def test_connect_returns_the_code_instead_of_storing_it(self):
         """The code goes to the browser; a stored one would be stale on arrival."""
-        frappe.db.set_value("WhatsApp Instance", self.name, "qr_code", "/files/old.png")
+        frappe.db.set_value("Notifier WhatsApp Instance", self.name, "qr_code", "/files/old.png")
 
         with patch(f"{MODULE}.wuzapi") as gw:
             gw.instance_token.return_value = "tok"
@@ -110,7 +110,7 @@ class TestWhatsAppInstance(FrappeTestCase):
 
     def test_live_qr_reports_and_records_the_closed_window(self):
         """Without this the badge sits on Connecting until the cron catches up."""
-        frappe.db.set_value("WhatsApp Instance", self.name, "status", "Connecting")
+        frappe.db.set_value("Notifier WhatsApp Instance", self.name, "status", "Connecting")
 
         with patch(f"{MODULE}.wuzapi") as gw:
             gw.instance_token.return_value = "tok"
@@ -125,7 +125,7 @@ class TestWhatsAppInstance(FrappeTestCase):
 
     def test_live_qr_marks_the_instance_open_once_the_scan_lands(self):
         frappe.db.set_value(
-            "WhatsApp Instance", self.name, {"status": "Connecting", "qr_code": "/files/x.png"}
+            "Notifier WhatsApp Instance", self.name, {"status": "Connecting", "qr_code": "/files/x.png"}
         )
 
         with patch(f"{MODULE}.wuzapi") as gw:

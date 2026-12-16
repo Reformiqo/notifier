@@ -27,7 +27,7 @@ app_license = "mit"
 # include js, css files in header of desk.html
 # app_include_css = "/assets/notifier/css/notifier.css"
 # app_include_js = "/assets/notifier/js/notifier.js"
-# "Actions > Send WhatsApp" (PDF via a WhatsApp Instance) in list and form views.
+# "Actions > Send WhatsApp" (PDF via a Notifier WhatsApp Instance) in list and form views.
 app_include_js = "/assets/notifier/js/send_whatsapp.js"
 
 # include js, css files in header of web template
@@ -161,7 +161,7 @@ override_doctype_class = {
 
 scheduler_events = {
 	"cron": {
-		# Keep WhatsApp Instance status in sync with WuzAPI. Webhooks may be
+		# Keep Notifier WhatsApp Instance status in sync with WuzAPI. Webhooks may be
 		# unreachable (e.g. site behind localhost), so we also poll every 2 min.
 		"*/2 * * * *": ["notifier.api.check_instance_status"],
 	}

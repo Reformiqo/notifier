@@ -15,7 +15,7 @@ IGNORE_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 
 class IntegrationTestWhatsAppGroup(IntegrationTestCase):
 	"""
-	Integration tests for WhatsAppGroup.
+	Integration tests for NotifierWhatsAppGroup.
 	Use this class for testing interactions between multiple components.
 	"""
 

@@ -1,10 +1,10 @@
 // Copyright (c) 2025, royalsmb and contributors
 // For license information, please see license.txt
 
-// Sending happens server-side (WhatsAppMessage.after_insert -> WuzAPI).
-const SEND_METHOD = "notifier.notifier.doctype.whatsapp_message.whatsapp_message.resend";
+// Sending happens server-side (NotifierWhatsAppMessage.after_insert -> WuzAPI).
+const SEND_METHOD = "notifier.notifier.doctype.notifier_whatsapp_message.notifier_whatsapp_message.resend";
 
-frappe.ui.form.on("WhatsApp Message", {
+frappe.ui.form.on("Notifier WhatsApp Message", {
 	setup(frm) {
 		// Only offer groups that belong to the selected instance.
 		frm.set_query("group", function () {

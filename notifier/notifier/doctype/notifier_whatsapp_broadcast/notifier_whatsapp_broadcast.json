@@ -27,7 +27,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Template",
-   "options": "WhatsApp Template",
+   "options": "Notifier WhatsApp Template",
    "reqd": 1
   },
   {
@@ -54,8 +54,8 @@
    "fieldname": "instance",
    "fieldtype": "Link",
    "label": "Instance",
-   "link_filters": "[[\"WhatsApp Instance\",\"status\",\"=\",\"Open\"]]",
-   "options": "WhatsApp Instance",
+   "link_filters": "[[\"Notifier WhatsApp Instance\",\"status\",\"=\",\"Open\"]]",
+   "options": "Notifier WhatsApp Instance",
    "reqd": 1
   },
   {
@@ -67,7 +67,7 @@
    "fieldtype": "Link",
    "label": "Amended From",
    "no_copy": 1,
-   "options": "WhatsApp Broadcast",
+   "options": "Notifier WhatsApp Broadcast",
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
@@ -80,7 +80,7 @@
  "modified": "2025-08-16 23:01:13.834810",
  "modified_by": "Administrator",
  "module": "Notifier",
- "name": "WhatsApp Broadcast",
+ "name": "Notifier WhatsApp Broadcast",
  "owner": "Administrator",
  "permissions": [
   {

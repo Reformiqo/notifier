@@ -8,10 +8,10 @@ import requests
 from frappe.tests.utils import FrappeTestCase
 
 from notifier import wuzapi
-from notifier.notifier.doctype.whatsapp_message import whatsapp_message as wm
-from notifier.notifier.doctype.whatsapp_message.whatsapp_message import normalize_phone as wi_normalize
+from notifier.notifier.doctype.notifier_whatsapp_message import notifier_whatsapp_message as wm
+from notifier.notifier.doctype.notifier_whatsapp_message.notifier_whatsapp_message import normalize_phone as wi_normalize
 
-MODULE = "notifier.notifier.doctype.whatsapp_message.whatsapp_message"
+MODULE = "notifier.notifier.doctype.notifier_whatsapp_message.notifier_whatsapp_message"
 
 NO_SESSION = requests.HTTPError(
     'WuzAPI 500 on /chat/send/text: {"code":500,"error":"no session","success":false}'
@@ -24,10 +24,10 @@ def _session(linked, connected):
 
 class TestWhatsAppMessage(FrappeTestCase):
     def setUp(self):
-        with patch("notifier.notifier.doctype.whatsapp_instance.whatsapp_instance.create_instance"):
+        with patch("notifier.notifier.doctype.notifier_whatsapp_instance.notifier_whatsapp_instance.create_instance"):
             self.instance = frappe.get_doc(
                 {
-                    "doctype": "WhatsApp Instance",
+                    "doctype": "Notifier WhatsApp Instance",
                     "label": "Send Test",
                     "phone_number": "919999999999",
                     "token": "tok",
@@ -41,7 +41,7 @@ class TestWhatsAppMessage(FrappeTestCase):
             gateway.is_no_session.side_effect = wuzapi.is_no_session
             doc = frappe.get_doc(
                 {
-                    "doctype": "WhatsApp Message",
+                    "doctype": "Notifier WhatsApp Message",
                     "instance": self.instance.name,
                     "to": "919999999999",
                     "content_type": "text",
@@ -60,7 +60,7 @@ class TestWhatsAppMessage(FrappeTestCase):
             gw.revive_session.return_value = False
             doc = self._message(gw)
 
-        self.assertTrue(frappe.db.exists("WhatsApp Message", doc.name))
+        self.assertTrue(frappe.db.exists("Notifier WhatsApp Message", doc.name))
         self.assertEqual(doc.status, "Failed")
 
     def test_no_session_is_explained_not_echoed(self):
@@ -149,7 +149,7 @@ class TestWhatsAppMessage(FrappeTestCase):
             result = wm.resend(doc.name)
 
         self.assertEqual(result["status"], "Sent")
-        self.assertFalse(frappe.db.get_value("WhatsApp Message", doc.name, "failure_reason"))
+        self.assertFalse(frappe.db.get_value("Notifier WhatsApp Message", doc.name, "failure_reason"))
 
 
 class TestSessionRecovery(FrappeTestCase):

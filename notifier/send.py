@@ -1,7 +1,7 @@
 """Manual "Actions > Send WhatsApp" from list and form views.
 
 Select one or more documents (e.g. Sales Invoices), click Actions > Send
-WhatsApp, choose the WhatsApp Instance and Print Format, and each document's
+WhatsApp, choose the Notifier WhatsApp Instance and Print Format, and each document's
 PDF is sent straight to its party's phone number through that instance
 (WuzAPI). Nothing opens in the browser. The UI lives in
 ``public/js/send_whatsapp.js``.
@@ -103,7 +103,7 @@ def get_party_phone(doc):
 
 
 def _queue_message(instance, to, content_type, message="", attach=None, label=None):
-	msg = frappe.new_doc("WhatsApp Message")
+	msg = frappe.new_doc("Notifier WhatsApp Message")
 	msg.label = label
 	msg.instance = instance
 	msg.to = to
@@ -112,7 +112,7 @@ def _queue_message(instance, to, content_type, message="", attach=None, label=No
 	msg.message = message
 	if attach:
 		msg.attach = attach
-	# WhatsAppMessage.after_insert sends it via WuzAPI (raises on failure).
+	# NotifierWhatsAppMessage.after_insert sends it via WuzAPI (raises on failure).
 	msg.insert(ignore_permissions=True)
 	return msg.name
 
@@ -126,7 +126,7 @@ def get_dialog_defaults(doctype, names):
 	"""Defaults for the dialog: instance, print format, message, phone(s)."""
 	names = frappe.parse_json(names) if isinstance(names, str) else names
 	instances = frappe.get_all(
-		"WhatsApp Instance", filters={"status": "Open"}, pluck="name", order_by="modified desc"
+		"Notifier WhatsApp Instance", filters={"status": "Open"}, pluck="name", order_by="modified desc"
 	)
 	phones = {}
 	for name in names[:50]:
@@ -150,7 +150,7 @@ def send_documents(doctype, names, instance, print_format=None, message=None, ph
 	names = frappe.parse_json(names) if isinstance(names, str) else names
 	if not names:
 		frappe.throw(_("Select at least one document."))
-	if not frappe.db.exists("WhatsApp Instance", instance):
+	if not frappe.db.exists("Notifier WhatsApp Instance", instance):
 		frappe.throw(_("WhatsApp Instance {0} not found").format(instance))
 	for name in names:
 		frappe.has_permission(doctype, "print", name, throw=True)

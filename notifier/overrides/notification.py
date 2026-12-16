@@ -7,13 +7,13 @@ delegating every other channel to the core implementation.
 
 A WhatsApp Notification reuses the native Notification config plus custom fields:
   * ``message``            -> the WhatsApp text body (Jinja + HTML, stripped)
-  * ``whatsapp_instance``  -> which WhatsApp Instance to send from
+  * ``whatsapp_instance``  -> which Notifier WhatsApp Instance to send from
   * ``whatsapp_send_to``   -> "Phone" or "Group"
       - Phone: ``whatsapp_recipient_field`` and/or Recipients rows hold the number
-      - Group: ``whatsapp_group`` selects a WhatsApp Group (sent to its JID)
+      - Group: ``whatsapp_group`` selects a Notifier WhatsApp Group (sent to its JID)
   * ``attach_print`` / ``print_format`` -> also send the document's PDF
 
-Sending goes through the WhatsApp Message doctype, so every alert is logged and
+Sending goes through the Notifier WhatsApp Message doctype, so every alert is logged and
 uses the same WuzAPI pipeline as manual messages.
 """
 
@@ -56,7 +56,7 @@ class WhatsAppNotification(Notification):
 		"""Resolve the send targets: a group JID, or phone number(s)."""
 		if self.get("whatsapp_send_to") == "Group":
 			group = self.get("whatsapp_group")
-			jid = frappe.db.get_value("WhatsApp Group", group, "group_id") if group else None
+			jid = frappe.db.get_value("Notifier WhatsApp Group", group, "group_id") if group else None
 			return [jid] if jid else []
 		return self.get_whatsapp_numbers(doc)
 
@@ -78,7 +78,7 @@ class WhatsAppNotification(Notification):
 		return out
 
 	def send_whatsapp(self, doc, context, targets=None):
-		"""Send the alert through the WhatsApp Instance (WuzAPI).
+		"""Send the alert through the Notifier WhatsApp Instance (WuzAPI).
 
 		``targets`` overrides the configured recipients (used by the manual
 		"Send WhatsApp" button). Returns the names of the WhatsApp Messages sent.
@@ -116,7 +116,7 @@ class WhatsAppNotification(Notification):
 		return file_doc.file_url
 
 	def queue_whatsapp_message(self, to, content_type, message="", attach=None):
-		msg = frappe.new_doc("WhatsApp Message")
+		msg = frappe.new_doc("Notifier WhatsApp Message")
 		msg.label = self.name
 		msg.instance = self.whatsapp_instance
 		msg.to = to
@@ -125,6 +125,6 @@ class WhatsAppNotification(Notification):
 		msg.message = message
 		if attach:
 			msg.attach = attach
-		# WhatsAppMessage.after_insert dispatches the send via WuzAPI.
+		# NotifierWhatsAppMessage.after_insert dispatches the send via WuzAPI.
 		msg.insert(ignore_permissions=True)
 		return msg.name

@@ -17,7 +17,7 @@ directly. WuzAPI wraps it in a REST API that this app calls.
 
 * `notifier/wuzapi.py` — low-level WuzAPI HTTP client.
 * `notifier/api.py` — whitelisted send / instance / contact methods.
-* `WhatsApp Instance` / `WhatsApp Message` controllers — lifecycle + sending.
+* `Notifier WhatsApp Instance` / `Notifier WhatsApp Message` controllers — lifecycle + sending.
 * `notifier/webhook.py` — receives WuzAPI events (connection status).
 
 ## 1. Run WuzAPI
@@ -81,9 +81,9 @@ Unlike Evolution API (one global `apikey` + instance name in the URL), WuzAPI
 authenticates **per session**:
 
 * Normal endpoints use a `Token` header carrying the instance's own token
-  (stored on `WhatsApp Instance.token`).
+  (stored on `Notifier WhatsApp Instance.token`).
 * Admin endpoints (`/admin/users`) use an `Authorization` header carrying the
-  admin token (`WhatsApp Settings.api_token`).
+  admin token (`Notifier WhatsApp Settings.api_token`).
 
 ## Notes & limitations
 
@@ -94,7 +94,7 @@ authenticates **per session**:
   restricts these on unofficial (web multi-device) clients like whatsmeow, so
   the old test stubs were removed.
 * The settings doctype was renamed from *Evolution API Settings* to
-  *WhatsApp Settings*. A migration patch preserves any previously saved values.
+  *Notifier WhatsApp Settings*. A migration patch preserves any previously saved values.
 
 #### License
 

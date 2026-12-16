@@ -1,7 +1,7 @@
 """Inbound webhook endpoint for WuzAPI events.
 
 WuzAPI is configured (at user-create time, see ``wuzapi.webhook_url_for``) to POST
-events here with ``?instance=<name>`` so we can tell which WhatsApp Instance an
+events here with ``?instance=<name>`` so we can tell which Notifier WhatsApp Instance an
 event belongs to. On any connection-related event we re-query the live session
 state and store it on the instance.
 """
@@ -46,7 +46,7 @@ def update_instance():
 
         frappe.logger().info("WuzAPI webhook (%s): %s", instance, event_type)
 
-        if not instance or not frappe.db.exists("WhatsApp Instance", instance):
+        if not instance or not frappe.db.exists("Notifier WhatsApp Instance", instance):
             return {"status": "ignored", "message": f"Unknown instance: {instance}"}
 
         if event_type in CONNECTION_EVENTS:

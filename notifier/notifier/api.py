@@ -5,7 +5,7 @@ from frappe import _
 def get_whatsapp_broadcasts():
 	"""Get list of WhatsApp broadcasts"""
 	try:
-		broadcasts = frappe.get_all("WhatsApp Broadcast", 
+		broadcasts = frappe.get_all("Notifier WhatsApp Broadcast", 
 			fields=["name", "broadcast_name", "template", "group", "status", "sent_count", "failed_count"],
 			order_by="creation desc"
 		)
@@ -60,7 +60,7 @@ def get_contact_groups():
 def create_whatsapp_broadcast(broadcast_name, template, group, scheduled_time=None):
 	"""Create a new WhatsApp broadcast"""
 	try:
-		broadcast = frappe.new_doc("WhatsApp Broadcast")
+		broadcast = frappe.new_doc("Notifier WhatsApp Broadcast")
 		broadcast.broadcast_name = broadcast_name
 		broadcast.template = template
 		broadcast.group = group
@@ -78,7 +78,7 @@ def create_whatsapp_broadcast(broadcast_name, template, group, scheduled_time=No
 def send_whatsapp_broadcast(broadcast_name):
 	"""Send a WhatsApp broadcast"""
 	try:
-		broadcast = frappe.get_doc("WhatsApp Broadcast", broadcast_name)
+		broadcast = frappe.get_doc("Notifier WhatsApp Broadcast", broadcast_name)
 		broadcast.send_broadcast()
 		return {"success": True, "message": "Broadcast sent successfully"}
 	except Exception as e:

@@ -20,7 +20,7 @@ QR_WAIT_SECONDS = 9
 QR_POLL_INTERVAL = 1.5
 
 
-class WhatsAppInstance(Document):
+class NotifierWhatsAppInstance(Document):
     def validate(self):
         if not self.token:
             self.token = str(uuid.uuid4())
@@ -59,7 +59,7 @@ def _session_state(token):
 
 
 def _mark_open(instance):
-    frappe.db.set_value("WhatsApp Instance", instance, {"status": "Open", "qr_code": None})
+    frappe.db.set_value("Notifier WhatsApp Instance", instance, {"status": "Open", "qr_code": None})
     frappe.db.commit()
 
 
@@ -67,7 +67,7 @@ def _mark_open(instance):
 def connect_instance(instance):
     """Open the WuzAPI session for ``instance`` and return its first QR code.
 
-    Invoked by the "Connect WhatsApp" button in whatsapp_instance.js. The code
+    Invoked by the "Connect WhatsApp" button in notifier_whatsapp_instance.js. The code
     comes back in the response rather than as an attachment, because it is only
     valid for a few seconds.
     """
@@ -86,7 +86,7 @@ def connect_instance(instance):
         if qr_code:
             # Drop any stale attachment so the form cannot show an old code.
             frappe.db.set_value(
-                "WhatsApp Instance", instance, {"status": "Connecting", "qr_code": None}
+                "Notifier WhatsApp Instance", instance, {"status": "Connecting", "qr_code": None}
             )
             frappe.db.commit()
             return {
@@ -136,8 +136,8 @@ def live_qr(instance):
     if not connected:
         # The pairing window has closed. Record it here rather than leaving the
         # badge on "Connecting" until the two-minute reconcile cron catches up.
-        if frappe.db.get_value("WhatsApp Instance", instance, "status") != status:
-            frappe.db.set_value("WhatsApp Instance", instance, "status", status)
+        if frappe.db.get_value("Notifier WhatsApp Instance", instance, "status") != status:
+            frappe.db.set_value("Notifier WhatsApp Instance", instance, "status", status)
             frappe.db.commit()
         return {"status": status, "connected": False, "qr": None}
 
@@ -186,7 +186,7 @@ def check_instance_status(instance_name=None):
 
 @frappe.whitelist()
 def sync_groups(instance):
-    """Fetch this instance's WhatsApp groups from WuzAPI into WhatsApp Group."""
+    """Fetch this instance's WhatsApp groups from WuzAPI into Notifier WhatsApp Group."""
     token = wuzapi.instance_token(instance)
     if not token:
         return {"fetched": 0, "new": 0}
@@ -204,12 +204,12 @@ def sync_groups(instance):
             "participant_count": len(g.get("Participants") or []),
         }
         existing = frappe.db.get_value(
-            "WhatsApp Group", {"group_id": jid, "instance": instance}, "name"
+            "Notifier WhatsApp Group", {"group_id": jid, "instance": instance}, "name"
         )
         if existing:
-            frappe.db.set_value("WhatsApp Group", existing, values)
+            frappe.db.set_value("Notifier WhatsApp Group", existing, values)
         else:
-            doc = frappe.new_doc("WhatsApp Group")
+            doc = frappe.new_doc("Notifier WhatsApp Group")
             doc.group_id = jid
             doc.instance = instance
             doc.update(values)
