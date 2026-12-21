@@ -63,6 +63,71 @@ def _mark_open(instance):
     frappe.db.commit()
 
 
+def _number_for(instance):
+    """The instance's number, written the way the gateway reports JIDs.
+
+    Reuses the sender's normaliser rather than stripping digits here. A second
+    copy of that rule is what left every nine-digit country without a country
+    code once already.
+    """
+    from notifier.notifier.doctype.notifier_whatsapp_message.notifier_whatsapp_message import (
+        normalize_phone,
+    )
+
+    stored = frappe.db.get_value("Notifier WhatsApp Instance", instance, "phone_number")
+    return normalize_phone(stored) if stored else ""
+
+
+def _refuse_a_second_device(instance):
+    """Stop a pairing that would cost this number its working session.
+
+    Every scan links a new device, and WhatsApp allows a number only a few.
+    When an operator meets a session that has stopped working, the obvious move
+    is to make a fresh instance and scan again, and that is exactly what pushes
+    the oldest device off the number: usually the one still being used. The
+    programme then looks like it disconnects by itself, day after day, and
+    scanning again makes it worse rather than better.
+
+    So a number already paired somewhere else does not get a second code.
+    Reconnecting the instance that holds it, or unlinking that one first, both
+    work and neither spends a device.
+    """
+    number = _number_for(instance)
+    if not number:
+        # No number on the document yet, so there is nothing to compare and
+        # nothing we could say that would help.
+        return
+
+    try:
+        held = wuzapi.sessions_linked_to(number)
+        mine = wuzapi.instance_token(instance)
+        others = [u for u in held if u.get("token") != mine]
+        names = [
+            frappe.db.get_value(
+                "Notifier WhatsApp Instance", {"token": u.get("token")}, "name"
+            )
+            or u.get("name")
+            or "?"
+            for u in others
+        ]
+    except Exception:
+        # This is a safety net, not a permission check. A gateway we cannot
+        # reach, or one too old to answer the admin call, must not be able to
+        # stop somebody pairing a phone.
+        frappe.logger().info("could not check linked devices for %s", instance)
+        return
+
+    if not names:
+        return
+
+    frappe.throw(
+        f"{number} is already linked on {', '.join(sorted(names))}. "
+        "WhatsApp allows a number only a few linked devices, and pairing it "
+        "again would drop the oldest, which is usually the one still in use. "
+        "Use that instance, or disconnect it first, then pair here."
+    )
+
+
 @frappe.whitelist()
 def connect_instance(instance):
     """Open the WuzAPI session for ``instance`` and return its first QR code.
@@ -72,6 +137,7 @@ def connect_instance(instance):
     valid for a few seconds.
     """
     token = _require_token(instance)
+    _refuse_a_second_device(instance)
 
     # Ensure the session is up. Re-connecting an active session may error; ignore.
     try:
