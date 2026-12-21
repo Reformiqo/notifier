@@ -144,6 +144,35 @@ def session_is_linked(token):
     )
 
 
+def list_users():
+    """Every session registered on the gateway. Admin call."""
+    return (_request("GET", "/admin/users", admin=True) or {}).get("data") or []
+
+
+def sessions_linked_to(number):
+    """Gateway sessions whose handset is still paired on ``number``.
+
+    WhatsApp counts every scan as a *linked device* and allows a number only a
+    few of them. Past that it drops the oldest and says so in the log as
+    "logged out from another device", so pairing a number that is already
+    paired is how a working session quietly dies. Anything about to hand out a
+    pairing code needs to know this first.
+
+    Only sessions WhatsApp still considers paired are returned. A registration
+    whose handset has already unlinked holds no device and must not stand in
+    the way of pairing again, which is the one case where scanning really is
+    the repair.
+    """
+    held = []
+    for user in list_users():
+        if phone_from_jid(user.get("jid")) != str(number):
+            continue
+        if not user.get("loggedIn", user.get("LoggedIn")):
+            continue
+        held.append(user)
+    return held
+
+
 def revive_session(token):
     """Reopen a dropped socket for a handset that is still linked.
 
