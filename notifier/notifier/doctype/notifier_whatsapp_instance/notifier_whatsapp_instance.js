@@ -130,6 +130,25 @@ frappe.ui.form.on("Notifier WhatsApp Instance", {
 			});
 		}
 
+		// Close the connection on purpose: only a System Manager, and it then stays closed
+		// (Keep Connected off) until Connect WhatsApp
+		if (frm.doc.status === "Open" && frappe.user.has_role("System Manager")) {
+			frm.add_custom_button(__("Disconnect"), function () {
+				frappe.confirm(
+					__("Disconnect this WhatsApp instance? It stays closed until Connect WhatsApp."),
+					function () {
+						frappe.call({
+							method: WA_METHOD + "disconnect_instance",
+							args: { instance: frm.doc.name },
+							freeze: true,
+						}).then(function () {
+							frm.reload_doc();
+						});
+					}
+				);
+			});
+		}
+
 		// Pull live connection state from WuzAPI and, if connected, sync groups.
 		frm.add_custom_button(__("Check Connection"), function () {
 			frm.call({

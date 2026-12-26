@@ -62,8 +62,17 @@ def reconcile_instance_status(instance):
     if not token:
         return None
 
-    status = wuzapi.session_status(token)
+    try:
+        status = wuzapi.session_status(token)
+    except Exception:
+        # The gateway holds no socket for the token (e.g. after a gateway restart)
+        status = {}
     fstatus = wuzapi.frappe_status_from_session(status)
+
+    if fstatus != "Open" and frappe.db.get_value("Notifier WhatsApp Instance", instance, "keep_connected"):
+        # Keep Connected: a dropped connection is opened again (no new QR while the phone is still
+        # linked). Only Disconnect, by a System Manager, stops this.
+        fstatus = reconnect(token, fstatus)
 
     updates = {"status": fstatus}
     if fstatus == "Open":
@@ -71,6 +80,16 @@ def reconcile_instance_status(instance):
     frappe.db.set_value("Notifier WhatsApp Instance", instance, updates)
     frappe.db.commit()
     return fstatus
+
+
+def reconnect(token, fstatus):
+    """Open the WuzAPI session of ``token`` again; the status it then has, else ``fstatus``."""
+    try:
+        wuzapi.session_connect(token, immediate=True)
+        return wuzapi.frappe_status_from_session(wuzapi.session_status(token))
+    except Exception:
+        # Already connecting, or the gateway is down: the next poll tries again
+        return fstatus
 
 
 @frappe.whitelist()

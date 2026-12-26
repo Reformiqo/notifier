@@ -118,6 +118,11 @@ def session_status(token):
     return _request("GET", "/session/status", token=token)
 
 
+def session_disconnect(token):
+    """Close the socket; the phone stays linked, so Connect opens it again without a QR."""
+    return _request("POST", "/session/disconnect", token=token)
+
+
 def session_logout(token):
     return _request("POST", "/session/logout", token=token)
 

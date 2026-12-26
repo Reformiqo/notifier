@@ -63,6 +63,25 @@ def _mark_open(instance):
     frappe.db.commit()
 
 
+def _set_keep_connected(instance, value):
+    frappe.db.set_value("Notifier WhatsApp Instance", instance, "keep_connected", value)
+    frappe.db.commit()
+
+
+@frappe.whitelist()
+def disconnect_instance(instance):
+    """Close the WhatsApp connection on purpose: Keep Connected goes off, so the 2-minute check no
+    longer reopens it. Connect WhatsApp turns Keep Connected on again. System Manager only."""
+    frappe.only_for("System Manager")
+    token = _require_token(instance)
+    _set_keep_connected(instance, 0)
+    try:
+        wuzapi.session_disconnect(token)
+    except Exception:
+        frappe.logger().info("session/disconnect no-op for %s", instance)
+    return reconcile_instance_status(instance)
+
+
 @frappe.whitelist()
 def connect_instance(instance):
     """Open the WuzAPI session for ``instance`` and return its first QR code.
@@ -72,6 +91,8 @@ def connect_instance(instance):
     valid for a few seconds.
     """
     token = _require_token(instance)
+    # Connected on purpose: kept connected from now on (see disconnect_instance)
+    _set_keep_connected(instance, 1)
 
     # Ensure the session is up. Re-connecting an active session may error; ignore.
     try:

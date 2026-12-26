@@ -19,6 +19,7 @@
   "section_break_yukr",
   "qr_code",
   "status",
+  "keep_connected",
   "column_break_ijgv"
  ],
  "fields": [
@@ -105,19 +106,28 @@
    "ignore_user_permissions": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Connecting\nOpen\nClosed"
+   "options": "Connecting\nOpen\nClosed",
+   "read_only": 1
   },
   {
    "fieldname": "label",
    "fieldtype": "Data",
    "label": "Label",
    "reqd": 1
+  },
+  {
+   "default": "1",
+   "description": "On: if the WhatsApp connection drops, it is reconnected automatically every 2 minutes. Only Disconnect (System Manager) turns it off.",
+   "fieldname": "keep_connected",
+   "fieldtype": "Check",
+   "label": "Keep Connected",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-09-04 01:42:33.521954",
+ "modified": "2026-12-26 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Notifier",
  "name": "Notifier WhatsApp Instance",
